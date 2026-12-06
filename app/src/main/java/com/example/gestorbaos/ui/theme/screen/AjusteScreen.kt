@@ -20,6 +20,9 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.gestorbaos.model.Componente
 import com.example.gestorbaos.model.Receta
+import java.text.DecimalFormat
+import java.text.DecimalFormatSymbols
+import java.util.Locale
 
 data class AdicionResultado(
     val nombre: String,
@@ -36,6 +39,7 @@ data class AdicionResultado(
 fun AjusteScreen(
     recetas: List<Receta>,
     recetaInicialId: Int? = null,
+    onAjusteCalculado: (Receta, Receta) -> Unit = { _, _ -> }
 ) {
     var desplegableActualAbierto by remember { mutableStateOf(false) }
 
@@ -60,7 +64,7 @@ fun AjusteScreen(
     var litrosObjetivoTexto by remember { mutableStateOf("2000") }
 
     var listaResultados by remember { mutableStateOf<List<AdicionResultado>?>(null) }
-    var litrosTanqueCalculado by remember { mutableIntStateOf(2000) }
+    var litrosTanqueCalculado by remember { mutableDoubleStateOf(2000.0) }
 
     LaunchedEffect(recetaActualSeleccionada) {
         if (recetaObjetivoSeleccionada != null && recetaObjetivoSeleccionada?.maquina != recetaActualSeleccionada?.maquina) {
@@ -135,6 +139,7 @@ fun AjusteScreen(
                             val esGramos = comp.cant.contains("g/l", ignoreCase = true)
                             val totalPresente = (volActual * conc) / 1000.0
                             val unidadText = if (esGramos) "g" else "L"
+                            val cantidadMostrada = if (esGramos) totalPresente * 1000 else totalPresente
 
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
@@ -142,7 +147,7 @@ fun AjusteScreen(
                             ) {
                                 Text("${comp.nombre} (${comp.cant})", style = MaterialTheme.typography.bodySmall)
                                 Text(
-                                    text = "Total: ${String.format(java.util.Locale.US, "%.1f", if (esGramos) totalPresente * 1000 else totalPresente)} $unidadText",
+                                    text = "Total: ${formatearCantidad(cantidadMostrada)} $unidadText",
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.primary,
                                     fontWeight = FontWeight.Bold
@@ -154,10 +159,10 @@ fun AjusteScreen(
 
                 OutlinedTextField(
                     value = litrosActualTexto,
-                    onValueChange = { litrosActualTexto = it.filter { c -> c.isDigit() } },
+                    onValueChange = { litrosActualTexto = filtrarDecimal(it) },
                     label = { Text("Litros Actuales (L)") },
                     modifier = Modifier.fillMaxWidth(),
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     singleLine = true
                 )
             }
@@ -234,7 +239,7 @@ fun AjusteScreen(
                             ) {
                                 Text("${comp.nombre} (${comp.cant})", style = MaterialTheme.typography.bodySmall)
                                 Text(
-                                    text = "Total: ${String.format(java.util.Locale.US, "%.1f", totalNecesario)} $unidadText",
+                                    text = "Total: ${formatearCantidad(totalNecesario)} $unidadText",
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.primary,
                                     fontWeight = FontWeight.Bold
@@ -246,10 +251,10 @@ fun AjusteScreen(
 
                 OutlinedTextField(
                     value = litrosObjetivoTexto,
-                    onValueChange = { litrosObjetivoTexto = it.filter { c -> c.isDigit() } },
+                    onValueChange = { litrosObjetivoTexto = filtrarDecimal(it) },
                     label = { Text("Litros Objetivo (L)") },
                     modifier = Modifier.fillMaxWidth(),
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     singleLine = true
                 )
             }
@@ -262,13 +267,14 @@ fun AjusteScreen(
                 val volObjetivo = litrosObjetivoTexto.toDoubleOrNull() ?: 0.0
 
                 if (recetaActualSeleccionada != null && recetaObjetivoSeleccionada != null && volObjetivo > 0) {
-                    litrosTanqueCalculado = volObjetivo.toInt()
+                    litrosTanqueCalculado = volObjetivo
                     listaResultados = calcularAjuste(
                         recetaActual = recetaActualSeleccionada!!,
                         volumenActual = volActual,
                         recetaObjetivo = recetaObjetivoSeleccionada!!,
                         volumenObjetivo = volObjetivo
                     )
+                    onAjusteCalculado(recetaActualSeleccionada!!, recetaObjetivoSeleccionada!!)
                 }
             },
             enabled = recetaActualSeleccionada != null && recetaObjetivoSeleccionada != null,
@@ -304,7 +310,7 @@ fun AjusteScreen(
                     )
 
                     Text(
-                        text = "Tanque Ajuste\n$litrosTanqueCalculado L",
+                        text = "Tanque Ajuste\n${formatearLitrosTanque(litrosTanqueCalculado)} L",
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.primary
@@ -343,7 +349,7 @@ fun AjusteScreen(
                             }
 
                             Text(
-                                text = "${String.format(java.util.Locale.US, "%.1f", adicion.cantidad)} ${adicion.unidad}",
+                                text = "${formatearCantidad(adicion.cantidad)} ${adicion.unidad}",
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Bold
                             )
@@ -355,7 +361,31 @@ fun AjusteScreen(
     }
 }
 
-// ---------------- FUNCIONES DE CÁLCULO DEL AJUSTE ----------------
+// ---------------- FUNCIONES DE FORMATO Y CÁLCULO ----------------
+
+private fun formatearCantidad(valor: Double): String {
+    return String.format(Locale.US, "%.3f", valor)
+}
+
+private fun formatearLitrosTanque(valor: Double): String {
+    val symbols = DecimalFormatSymbols(Locale.US)
+    return DecimalFormat("0.###", symbols).format(valor)
+}
+
+private fun filtrarDecimal(texto: String): String {
+    val normalizado = texto.replace(',', '.')
+    var puntoUsado = false
+    return buildString {
+        for (c in normalizado) {
+            if (c.isDigit()) {
+                append(c)
+            } else if (c == '.' && !puntoUsado) {
+                append(c)
+                puntoUsado = true
+            }
+        }
+    }
+}
 
 private fun extraerValorNumerico(texto: String): Double {
     val limpio = texto.replace("cc/l", "", ignoreCase = true)

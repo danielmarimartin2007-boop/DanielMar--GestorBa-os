@@ -4,6 +4,10 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.rounded.Star
+import androidx.compose.material.icons.rounded.StarBorder
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -19,7 +23,10 @@ import com.example.gestorbaos.model.Receta
 @Composable
 fun DetalleScreen(
     receta: Receta,
+    esFavorita: Boolean,
+    onAlternarFavorito: () -> Unit,
     onEditClick: () -> Unit,
+    onDeleteClick: () -> Unit,
     onIniciarAjusteClick: (Int) -> Unit
 ) {
     Column(modifier = Modifier.fillMaxSize().padding(16.dp)) {
@@ -28,7 +35,7 @@ fun DetalleScreen(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Column {
+            Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = "Receta ID: ${receta.codigo}",
                     style = MaterialTheme.typography.headlineSmall,
@@ -40,16 +47,38 @@ fun DetalleScreen(
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
-            /* Añadir Favorito */
-            AssistChip(
-                onClick = { },
-                label = { Text(receta.maquina, fontWeight = FontWeight.Bold) },
-                colors = AssistChipDefaults.assistChipColors(
-                    containerColor = MaterialTheme.colorScheme.primaryContainer,
-                    labelColor = Color.Black
-                ),
-                border = null
-            )
+
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                IconToggleButton(
+                    checked = esFavorita,
+                    onCheckedChange = { onAlternarFavorito() }
+                ) {
+                    Icon(
+                        imageVector = if (esFavorita) Icons.Rounded.Star else Icons.Rounded.StarBorder,
+                        contentDescription = "Favorita",
+                        tint = if (esFavorita) Color(0xFFFFC107) else Color.Gray,
+                        modifier = Modifier.size(30.dp)
+                    )
+                }
+
+                AssistChip(
+                    onClick = { },
+                    label = { Text(receta.maquina, fontWeight = FontWeight.Bold) },
+                    colors = AssistChipDefaults.assistChipColors(
+                        containerColor = MaterialTheme.colorScheme.primaryContainer,
+                        labelColor = Color.Black
+                    ),
+                    border = null
+                )
+
+                IconButton(onClick = onDeleteClick) {
+                    Icon(
+                        imageVector = Icons.Default.Delete,
+                        contentDescription = "Eliminar receta",
+                        tint = MaterialTheme.colorScheme.error
+                    )
+                }
+            }
         }
 
         Spacer(modifier = Modifier.height(16.dp))
@@ -122,9 +151,11 @@ fun DetalleScreenPreview() {
                     Componente("AUXICOL", "0,7 cc/l", "true")
                 )
             ),
+            esFavorita = true,
+            onAlternarFavorito = {},
             onEditClick = {},
+            onDeleteClick = {},
             onIniciarAjusteClick = {}
         )
     }
 }
-

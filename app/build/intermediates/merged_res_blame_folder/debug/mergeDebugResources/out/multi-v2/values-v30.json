@@ -4,7 +4,7 @@
             "outputFile": "com.example.gestorbaos.app-mergeDebugResources-40:/values-v30/values-v30.xml",
             "map": [
                 {
-                    "source": "/Users/danielmarimartin/.gradle/caches/9.5.0/transforms/3af5afc1559dc8138b56f531bdb90ef1/transformed/material3/res/values-v30/values-v30.xml",
+                    "source": "C:\\Users\\Daniel\\.gradle\\caches\\9.5.0\\transforms\\3af5afc1559dc8138b56f531bdb90ef1\\transformed\\material3\\res\\values-v30\\values-v30.xml",
                     "from": {
                         "startLines": "2",
                         "startColumns": "4",
